@@ -1,5 +1,7 @@
 # Drive Safe Sync
 
+**中文** | [English](./README.en.md)
+
 Windows 本地文件选择性同步工具。将指定的代码、文档和笔记增量复制到独立目录，再通过 **Google Drive 桌面版**同步给网页版或手机端 **Gemini** 读取。
 
 无需开放网络端口，无需自建服务器，无第三方 PowerShell 模块依赖。
