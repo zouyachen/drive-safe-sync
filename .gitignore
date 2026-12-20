@@ -1,0 +1,12 @@
+# User-local configuration and sync state (DO NOT commit private paths or files)
+config.json
+_sync_sources.txt
+synced/
+*.log
+*.bak
+
+# Windows / editor noise
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
