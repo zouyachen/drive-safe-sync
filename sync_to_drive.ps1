@@ -2,7 +2,7 @@
 <#
 .SYNOPSIS
     One-way incremental sync tool that copies user-selected local files/folders
-    into a dedicated output directory for cloud drive sync (Google Drive / OneDrive).
+    into a dedicated output directory for cloud drive sync (tested with Google Drive).
     Sources are strictly read-only. Includes built-in sensitive file exclusions,
     DryRun preview mode, atomic copy, single-instance lock, and sanitized _INDEX.md.
 #>

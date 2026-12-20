@@ -1,10 +1,12 @@
 # Drive Safe Sync
 
-Windows 本地文件选择性同步工具。将指定的代码、文档和笔记增量复制到独立目录，方便通过云盘（如 Google Drive / OneDrive）供网页版或手机端 AI（如 Gemini、ChatGPT）使用。
+Windows 本地文件选择性同步工具。将指定的代码、文档和笔记增量复制到独立目录，再通过 **Google Drive 桌面版**同步给网页版或手机端 **Gemini** 读取。
 
 无需开放网络端口，无需自建服务器，无第三方 PowerShell 模块依赖。
 
-> A lightweight Windows utility that selectively copies local files into a dedicated folder for cloud sync and AI access. No open ports, no self-hosted services, no third-party PowerShell modules required.
+> **实测环境**：Windows + Google Drive 桌面版 + Gemini（其他云盘或 AI 工具如 OneDrive、ChatGPT 理论上同样适用，但作者尚未逐一实测，欢迎反馈）。
+
+> A lightweight Windows utility that selectively copies local files into a dedicated folder for cloud sync and AI access (tested with Google Drive + Gemini). No open ports, no self-hosted services, no third-party PowerShell modules required.
 
 ## 数据流与安全边界
 
@@ -17,11 +19,11 @@ Windows 本地文件选择性同步工具。将指定的代码、文档和笔记
        │
        │ 官方客户端同步（可能为双向）
        ▼
- Google Drive / OneDrive
+ Google Drive 桌面版（已实测）
        │
        │ 用户授权
        ▼
- Gemini / ChatGPT 等 AI
+ Gemini（已实测）
 ```
 
 ### 工具提供的保护
@@ -38,7 +40,7 @@ Windows 本地文件选择性同步工具。将指定的代码、文档和笔记
 
 ### 需要了解的限制
 
-- **单向复制仅适用于源目录到输出目录之间**；Google Drive / OneDrive 官方客户端可能将云端变更或删除同步回输出目录。
+- **单向复制仅适用于源目录到输出目录之间**；Google Drive 官方客户端可能将云端变更或删除同步回输出目录。
 - **文件名过滤无法保证识别所有敏感信息**（例如硬编码在普通源码中的 API Key）。
 - **从清单移除路径不会自动删除输出目录和云盘中已生成的旧副本**，如需清理请手动检查删除；若真实密钥已上传，请立即撤销或轮换。
 - **配置文件 `_sync_sources.txt` / `config.json` 相对路径默认锚定在脚本所在目录**，建议将工具目录放在**云盘同步范围之外**，仅让输出目录 `synced/` 进入云盘。
@@ -49,7 +51,7 @@ Windows 本地文件选择性同步工具。将指定的代码、文档和笔记
 
 1. **放置工具目录**（建议放在云盘**以外**的独立文件夹，如 `D:\Tools\drive-safe-sync`）：
    - 复制 `config.example.json` 为 `config.json`，将 `syncRoot` 设为你的云盘专用文件夹（例如 `G:\My Drive\AI-Workspace`）。
-   - 在 Google Drive / OneDrive 桌面版中，**仅添加该专用文件夹**。
+   - 在 Google Drive 桌面版中，**仅添加该专用文件夹**。
 2. **添加需要同步的文件或文件夹**（任选一种）：
    - **右键「发送到」**（推荐）：运行 `Setup-SendTo.bat` 选择 `1` 安装快捷方式；之后右键文件/文件夹 → `发送到` → `Drive Safe Sync`。
    - **剪贴板勾选**：在资源管理器 `Ctrl+C` 复制文件/文件夹或「复制文件地址」，双击 `Add-From-Clipboard.bat` 弹出勾选窗（如需扫描多条历史，点击窗口内的「读取剪贴板历史」按钮）。
