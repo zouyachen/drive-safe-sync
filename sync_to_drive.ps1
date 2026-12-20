@@ -98,7 +98,7 @@ function Format-FileSize {
 function Ensure-Directory {
     param([string]$Path)
     if (-not (Test-Path -LiteralPath $Path)) {
-        [void](New-Item -ItemType Directory -LiteralPath $Path -Force)
+        [void](New-Item -ItemType Directory -Path $Path -Force)
     }
 }
 

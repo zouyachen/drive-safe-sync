@@ -409,7 +409,7 @@ for ($i = 0; $i -lt $checkedList.CheckedIndices.Count; $i++) {
 if ($selectedPaths.Count -gt 0) {
     $parentDir = Split-Path -Path $ConfigFile -Parent
     if (-not (Test-Path -LiteralPath $parentDir)) {
-        [void](New-Item -ItemType Directory -LiteralPath $parentDir -Force)
+        [void](New-Item -ItemType Directory -Path $parentDir -Force)
     }
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     $existingContent = ''
