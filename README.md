@@ -60,6 +60,21 @@ Windows 本地文件选择性同步工具。将指定的代码、文档和笔记
    - 双击 `Preview-Sync.bat`（或运行 `sync_to_drive.ps1 -DryRun`）预览预计复制与排除统计；
    - 确认无误后双击 `Sync-To-Drive.bat` 执行本地单向增量复制，然后在云盘客户端查看上传进度。
 
+## 在 Gemini 中怎么提问（关键一步）
+
+1. 先确认 Gemini 网页版/App 的「关联应用（Extensions）」中已开启 **Google Workspace**。
+2. 提问时**不要只粘贴本地磁盘路径**（如 `D:\Projects\main.c`），而是明确告诉 AI 去你的 **Google Drive 同步文件夹**里找，也可以让它先读 `synced/_INDEX.md` 定位文件：
+
+```text
+请从我的 Google Drive 的 `<你的同步文件夹名>` 文件夹里读取 `synced/_INDEX.md`，先看看目前有哪些文件。
+```
+
+```text
+请去 Google Drive 的 `<你的同步文件夹名>/synced/<项目名>/` 里找到 `<文件名>`，帮我分析里面的问题。
+```
+
+> 提示：如果刚执行完本地同步，先看一眼 Google Drive 桌面版确认文件已上传完成，再向 Gemini 提问。
+
 ## 文件说明
 
 | 文件 | 作用 |
