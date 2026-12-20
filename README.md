@@ -1,58 +1,93 @@
 # Drive Safe Sync
 
-零公网暴露、单向隔离的 Windows 本地文件同步小工具：通过**剪贴板勾选 / 右键「发送到」 / 路径清单**，一键将指定源码、文档或笔记增量复制到专用隔离目录，并自动生成 `_INDEX.md` 索引，方便 Google Drive / OneDrive 桌面版同步给网页版或手机端 AI（如 Gemini）安全读取。
+Windows 本地文件选择性同步工具。将指定的代码、文档和笔记增量复制到独立目录，方便通过云盘（如 Google Drive / OneDrive）供网页版或手机端 AI（如 Gemini、ChatGPT）使用。
 
-> **Zero public exposure · Read-only sources · Automatic junk/size filtering · Win+V clipboard history selector · Explorer Send-To menu**
+无需开放网络端口，无需自建服务器，无第三方 PowerShell 模块依赖。
 
-## 为什么做这个？
+> A lightweight Windows utility that selectively copies local files into a dedicated folder for cloud sync and AI access. No open ports, no self-hosted services, no third-party PowerShell modules required.
 
-云端 AI（网页版 Gemini、ChatGPT 等）无法直接顺着纯文本路径去读本地硬盘文件；而直接把整盘或项目根目录同步到云盘，很容易把 `.git`、`node_modules`、编译产物、大体积模型或隐私文件一并上传。
+## 数据流与安全边界
 
-**Drive Safe Sync** 只做一件事：建立一道干净的「隔离同步闸门」：
-- **只读源路径**：严禁对你的原始文件做任何修改、重命名或删除。
-- **防循环嵌套**：自动拦截同步目录自身及其子目录。
-- **自动过滤垃圾与大文件**：默认跳过 `.git`、`node_modules`、`build`、`dist`、`Objects`、`Listings` 等构建目录，跳过 `.exe`/`.o`/`.axf`/`.zip`/`.mp4` 等二进制和大文件，默认单文件上限 `20 MB`。
-- **编码与中文路径安全**：所有 `.ps1` 使用 UTF-8 with BOM + `-LiteralPath`，所有 `.bat` 启动器为纯 ASCII，彻底规避 Windows 中文路径乱码。
+```text
+用户指定的源文件
+       │
+       │ 只读访问、单向增量复制（默认排除敏感文件/构建目录/超限文件）
+       ▼
+专用输出目录 synced/
+       │
+       │ 官方客户端同步（可能为双向）
+       ▼
+ Google Drive / OneDrive
+       │
+       │ 用户授权
+       ▼
+ Gemini / ChatGPT 等 AI
+```
+
+### 工具提供的保护
+
+- **无需开放网络端口 / 无需内网穿透 / 无需自建服务器**
+- **不直接调用云盘 API**，不要求提供云盘账号密码或 API Key
+- **源文件只读访问**：仅复制读取，不修改、不重命名、不删除源文件
+- **默认排除常见敏感文件与密钥**：内置拦截 `.env` / `.env.*` / `*.key` / `*.pem` / `id_rsa` / `credentials.json` / `.ssh` / `.aws` / `.git` / `node_modules` / 编译产物等，直接添加单个敏感文件也会拦截
+- **剪贴板历史按需读取**：`Win+V` 剪贴板历史仅在你主动点击「读取剪贴板历史」按钮后才会读取
+- **支持同步前预览 (`-DryRun`)**：预览阶段零写入，先看新增/更新/排除统计
+- **原子复制 + 单实例锁**：先写临时文件再替换，避免中断损坏已有目标文件；互斥锁防止连续双击并发写入
+- **脱敏 `_INDEX.md`**：索引仅包含相对路径与文件大小，不包含本机绝对路径、用户名或被排除的敏感文件名
+- **无遥测、无广告、无后台常驻服务**
+
+### 需要了解的限制
+
+- **单向复制仅适用于源目录到输出目录之间**；Google Drive / OneDrive 官方客户端可能将云端变更或删除同步回输出目录。
+- **文件名过滤无法保证识别所有敏感信息**（例如硬编码在普通源码中的 API Key）。
+- **从清单移除路径不会自动删除输出目录和云盘中已生成的旧副本**，如需清理请手动检查删除；若真实密钥已上传，请立即撤销或轮换。
+- **配置文件 `_sync_sources.txt` / `config.json` 相对路径默认锚定在脚本所在目录**，建议将工具目录放在**云盘同步范围之外**，仅让输出目录 `synced/` 进入云盘。
+- 增量判断基于**文件大小 + UTC 修改时间**，若内容变化但大小与时间完全未变可能漏同步。
+- AI 服务的实际访问范围取决于你的云盘共享与授权设置；本工具不提供端到端加密，也不能替代专业备份或 DLP 系统。
 
 ## 3 步快速上手
 
-1. **放到你的隔离同步目录**（推荐单独新建一个只放同步内容的文件夹，例如 `D:\GeminiSync`）：
-   - 将本仓库文件解压/克隆到该目录，或复制 `config.example.json` 为 `config.json` 并填入你的自定义 `syncRoot`。
-   - 在 Google Drive / OneDrive 桌面版中，**仅添加该隔离目录**。
-2. **添加要同步的文件或文件夹**（任选一种）：
-   - **剪贴板勾选**：在资源管理器 `Ctrl+C` 复制文件/文件夹（或右键「复制文件地址」），双击 `Add-From-Clipboard.bat` 弹出勾选窗（已开启 Windows `Win+V` 历史记录时会自动汇总多条历史）。
-   - **右键「发送到」**（推荐）：运行一次 `Setup-SendTo.bat` 选择 `1` 安装快捷方式；之后右键任意文件/文件夹 → `发送到` → `Drive Safe Sync`。
-   - **手动维护清单**：直接把绝对路径逐行粘贴进 `_sync_sources.txt`（支持 `#` 注释与双引号）。
-3. **一键单向增量同步**：
-   - 在弹窗里点 **「加入并立即同步」**，或直接双击 `Sync-To-Drive.bat`。
-   - 同步完成后会自动更新 `synced/_INDEX.md`（含时间、来源清单、统计和文件树），方便 AI 快速定位文件。
+1. **放置工具目录**（建议放在云盘**以外**的独立文件夹，如 `D:\Tools\drive-safe-sync`）：
+   - 复制 `config.example.json` 为 `config.json`，将 `syncRoot` 设为你的云盘专用文件夹（例如 `G:\My Drive\AI-Workspace`）。
+   - 在 Google Drive / OneDrive 桌面版中，**仅添加该专用文件夹**。
+2. **添加需要同步的文件或文件夹**（任选一种）：
+   - **右键「发送到」**（推荐）：运行 `Setup-SendTo.bat` 选择 `1` 安装快捷方式；之后右键文件/文件夹 → `发送到` → `Drive Safe Sync`。
+   - **剪贴板勾选**：在资源管理器 `Ctrl+C` 复制文件/文件夹或「复制文件地址」，双击 `Add-From-Clipboard.bat` 弹出勾选窗（如需扫描多条历史，点击窗口内的「读取剪贴板历史」按钮）。
+   - **手动维护清单**：逐行粘贴绝对路径到工具目录下的 `_sync_sources.txt`（支持 `#` 注释与双引号）。
+3. **预览并同步**：
+   - 双击 `Preview-Sync.bat`（或运行 `sync_to_drive.ps1 -DryRun`）预览预计复制与排除统计；
+   - 确认无误后双击 `Sync-To-Drive.bat` 执行本地单向增量复制，然后在云盘客户端查看上传进度。
 
 ## 文件说明
 
 | 文件 | 作用 |
 | :--- | :--- |
-| `Sync-To-Drive.bat` / `sync_to_drive.ps1` | 核心单向增量同步脚本与启动器 |
-| `Add-From-Clipboard.bat` / `add_from_clipboard.ps1` | 剪贴板、`Win+V` 历史及「发送到」可视化勾选弹窗 |
-| `Setup-SendTo.bat` / `install_sendto.ps1` | 一键安装/卸载资源管理器「发送到」快捷方式（卸载时移入回收站） |
-| `config.example.json` | 可选配置模板（重命名为 `config.json` 后生效，已被 `.gitignore` 忽略） |
+| `Preview-Sync.bat` | 纯 ASCII 启动器：预览同步范围（`-DryRun`，不写入任何文件） |
+| `Sync-To-Drive.bat` / `sync_to_drive.ps1` | 核心单向增量复制脚本与启动器 |
+| `Add-From-Clipboard.bat` / `add_from_clipboard.ps1` | 「发送到」/ 当前剪贴板 / 按需读取 `Win+V` 历史的可视化勾选窗 |
+| `Setup-SendTo.bat` / `install_sendto.ps1` | 一键安装/卸载资源管理器「发送到」快捷方式（卸载移入回收站） |
+| `config.example.json` | 可选配置模板（重命名为 `config.json` 后生效，自定义黑名单**默认追加**到内置规则） |
 
 ## 自定义配置 (`config.json`)
 
-复制 `config.example.json` 为 `config.json` 即可按需修改：
+```json
+{
+  "syncRoot": "",
+  "sourcesFile": "_sync_sources.txt",
+  "outputDirName": "synced",
+  "singleFilesDirName": "files",
+  "indexFileName": "_INDEX.md",
+  "generateIndex": true,
+  "maxFileSizeMB": 20,
+  "excludedDirs": [],
+  "excludedExtensions": [],
+  "excludedFilePatterns": []
+}
+```
 
-- `syncRoot`：隔离同步根目录（留空则默认为脚本所在目录）
-- `sourcesFile`：路径清单文件名或绝对路径（默认 `_sync_sources.txt`）
-- `outputDirName`：同步镜像输出目录名（默认 `synced`）
-- `singleFilesDirName`：单文件存放子目录名（默认 `files`）
-- `indexFileName`：自动索引文件名（默认 `_INDEX.md`）
-- `generateIndex`：是否生成索引（默认 `true`）
-- `maxFileSizeMB`：单文件体积上限，单位 MB（默认 `20`）
-- `excludedDirs` / `excludedExtensions`：忽略的目录名与扩展名黑名单
-
-## 隐私与安全边界
-
-- `.gitignore` 已默认排除 `config.json`、`_sync_sources.txt`、`synced/` 与日志，**请勿将自己的私人路径清单或同步内容提交到公开仓库**。
-- 本工具不开启任何本地 HTTP 端口、不使用内网穿透、不上传任何遥测数据，完全依赖你自己的云盘官方客户端完成加密同步。
+- `syncRoot` 留空时默认使用脚本所在目录；推荐显式指向云盘内的专用输出目录。
+- `sourcesFile` 为相对路径时以**脚本所在目录**为基准，确保清单不会随 `synced/` 上传到云盘。
+- `excludedDirs` / `excludedExtensions` / `excludedFilePatterns` 中的条目会**追加**到内置安全规则之后，不会覆盖默认敏感文件保护。
 
 ## License
 

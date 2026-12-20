@@ -1,9 +1,19 @@
-# User-local configuration and sync state (DO NOT commit private paths or files)
-config.json
-_sync_sources.txt
-synced/
+# Local configuration and path list (DO NOT commit private paths)
+/config.json
+/_sync_sources.txt
+
+# Synced output and logs
+/synced/
+/logs/
 *.log
+
+# Temporary / backup files
+*.tmp
 *.bak
+
+# Environment / secret files
+.env
+.env.*
 
 # Windows / editor noise
 Thumbs.db
